@@ -118,13 +118,13 @@ class GameLayoutDelegate extends MultiChildLayoutDelegate {
       );
     } else {
       // Logic for landscape: Row-like
-      final controllerSize = layoutChild(
+      layoutChild(
         'controller',
         BoxConstraints.tight(Size(size.width * 0.3, size.height)),
       );
       positionChild('controller', Offset.zero);
 
-      final clockSize = layoutChild(
+      layoutChild(
         'player_clock',
         BoxConstraints.tight(Size(size.width * 0.64, size.height * 0.73)),
       );
@@ -133,13 +133,13 @@ class GameLayoutDelegate extends MultiChildLayoutDelegate {
         Offset(size.width * 0.2, size.height * 0.23),
       );
 
-      layoutChild(
+      final controlsSize = layoutChild(
         'team_controls',
         BoxConstraints.tight(Size(size.width * 0.3, size.height)),
       );
       positionChild(
         'team_controls',
-        Offset(controllerSize.width + clockSize.width, 0),
+        Offset(size.width - controlsSize.width, 0),
       );
     }
   }
