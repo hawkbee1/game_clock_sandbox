@@ -9,6 +9,12 @@ on:
 permissions:
   contents: write
 
+env:
+  # The Flutter version the project is developed with. Flutter 3.50+ needs
+  # Gradle 9.3.1, AGP 9.1.1 and Kotlin 2.4.10 for Android: upgrade those
+  # in android/ before raising this.
+  FLUTTER_VERSION: '3.41.2'
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -22,6 +28,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
       - name: Install dependencies
@@ -79,3 +86,61 @@ jobs:
         run: |
           echo "Tests failed — marking job as failed."
           exit 1
+
+  # Release build on every platform. Nothing is signed or published:
+  # the job only proves that the app still builds.
+  build:
+    name: build (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: web
+            os: ubuntu-latest
+            command: flutter build web --release
+          - target: android
+            os: ubuntu-latest
+            command: flutter build apk --release
+          - target: ios
+            os: macos-latest
+            command: flutter build ios --release --no-codesign
+          - target: macos
+            os: macos-latest
+            command: flutter build macos --release
+          - target: windows
+            os: windows-latest
+            command: flutter build windows --release
+          - target: linux
+            os: ubuntu-latest
+            command: flutter build linux --release
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Set up Java
+        if: matrix.target == 'android'
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Linux build dependencies
+        if: matrix.target == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build ${{ matrix.target }} (release)
+        run: ${{ matrix.command }}
